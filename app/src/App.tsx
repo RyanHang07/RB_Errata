@@ -56,7 +56,7 @@ const Panel = ({ children, className = "" }: { children: ReactNode; className?: 
   <div className={`rounded border border-line bg-surface p-4 ${className}`}>{children}</div>;
 
 const ErrorBox = ({ text }: { text: string | null }) =>
-  text ? <Panel className="mt-4 border-red-900 text-red-300">{text}</Panel> : null;
+  text ? <Panel className="mt-4 border-danger/60 text-danger">{text}</Panel> : null;
 
 const Warnings = ({ items }: { items: string[] }) =>
   items.length ? <div className="mt-4 space-y-2">{items.map((w) => <Panel key={w} className="border-warn/60 text-warn">{w}</Panel>)}</div> : null;
@@ -65,20 +65,35 @@ function QueryForm({ onSubmit, busy, label, extra }: { onSubmit: (q: string, d: 
   const [q, setQ] = useState("");
   const [d, setD] = useState(today());
   const submit = (e: FormEvent) => { e.preventDefault(); if (q.trim()) onSubmit(q, d); };
+  const elapsed = useElapsed(busy);
   return (
     <form onSubmit={submit} className="space-y-3">
-      <textarea value={q} onChange={(e) => setQ(e.target.value)} rows={3} placeholder="Does a countered spell still count for Legion?"
+      <textarea value={q} onChange={(e) => setQ(e.target.value)} rows={3}
+        onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) submit(e); }} placeholder="Does a countered spell still count for Legion?"
         className="w-full rounded border border-line bg-surface p-3 outline-none focus:border-accent" />
       <div className="flex flex-wrap items-center gap-3">
         <label className="text-sm text-muted">As of <input type="date" value={d} onChange={(e) => setD(e.target.value)}
           className="ml-2 rounded border border-line bg-surface px-2 py-1 text-head" /></label>
         {extra}
         <button disabled={busy} className="ml-auto rounded bg-accent px-4 py-1.5 text-on-accent hover:bg-accent-hover disabled:opacity-50">
-          {busy ? "Working…" : label}
+          {busy ? `Working… ${elapsed} s` : label}
         </button>
       </div>
     </form>
   );
+}
+
+/** Seconds since `busy` turned on: the agent can take half a minute, and a
+ *  counter shows it is still working rather than stuck. */
+function useElapsed(busy: boolean) {
+  const [s, setS] = useState(0);
+  useEffect(() => {
+    if (!busy) return;
+    setS(0);
+    const t = setInterval(() => setS((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [busy]);
+  return s;
 }
 
 /** Answer text with every version-qualified reference turned into a button. */
@@ -269,7 +284,7 @@ function RuleDrawer({ refId, onClose }: { refId: string; onClose: () => void }) 
           <span className="font-mono text-accent">{refId}</span>
           <button onClick={onClose} className="text-muted hover:text-head" aria-label="Close">✕</button>
         </div>
-        {error && <p className="mt-4 text-red-300">{error}</p>}
+        {error && <p className="mt-4 text-danger">{error}</p>}
         {!rule && !error && <p className="mt-4 text-muted">Reading the rules PDF (the first rule from a version takes a few seconds)…</p>}
         {rule && <><div className="mt-2"><WindowLine w={rule} /></div><p className="mt-4 leading-relaxed">{rule.text}</p></>}
       </aside>

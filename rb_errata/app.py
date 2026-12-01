@@ -26,6 +26,8 @@ from typing import Any
 from mcp.server.mcpserver.exceptions import ToolError
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware import Middleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Mount, Route
@@ -95,7 +97,14 @@ def build(backend: tools.AgentBackend | None = None) -> Starlette:
     ]
     if DIST.exists():
         routes.append(Mount("/", StaticFiles(directory=DIST, html=True)))
-    return Starlette(routes=routes)
+    # Only requests addressed to this machine by name or address. Binding to
+    # 127.0.0.1 stops other computers; this stops a web page from reaching the
+    # API through a domain that resolves to 127.0.0.1 (DNS rebinding).
+    # "testserver" is the host name Starlette's test client sends.
+    hosts = ["localhost", "127.0.0.1", "testserver"]
+    return Starlette(
+        routes=routes, middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=hosts)]
+    )
 
 
 def main(port: int = 8765) -> None:

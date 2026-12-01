@@ -55,3 +55,10 @@ def test_unexpected_errors_name_no_internals() -> None:
 
     r = TestClient(app.build(Broken())).post("/api/search", json={"question": "q"})
     assert r.status_code == 500 and "secret" not in r.text
+
+
+def test_requests_addressed_to_another_host_are_refused() -> None:
+    """DNS rebinding: a page on evil.example resolving to 127.0.0.1 still
+    sends Host: evil.example, and must not reach the rules text."""
+    assert client.get("/api/versions", headers={"host": "evil.example"}).status_code == 400
+    assert client.get("/api/versions", headers={"host": "localhost:8765"}).status_code == 200

@@ -2124,3 +2124,11 @@ navigation, so a post-build step (`site/scripts/strip-js.mjs`) removes it
 from the export; the step refuses to run if a `"use client"` component is
 ever added back. The timeline's "today" (really the build date) was removed.
 The look (A58) is unchanged.
+
+**Addendum to A60 (same day): local app fixes.** Found in a review: the
+default "as of" date was the UTC date, so tomorrow every evening in the
+Americas; error messages kept Tailwind's dark-theme reds, unreadable on the
+light theme A58 added; the API accepted any Host header, so a web page could
+reach it through a domain resolving to 127.0.0.1 (DNS rebinding), now
+refused (tested). Added: Ctrl+Enter submits, and a slow answer shows how many
+seconds it has been working.

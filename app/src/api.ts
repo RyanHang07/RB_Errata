@@ -32,7 +32,12 @@ export const api = {
   ask: (question: string, as_of: string) => post<AskResult>("/api/ask", { question, as_of }),
 };
 
-export const today = () => new Date().toISOString().slice(0, 10);
+// The local calendar date. toISOString() is UTC, which made the default
+// "as of" tomorrow every evening west of Greenwich.
+export const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 export const fmt = (iso: string | null) =>
   iso ? new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "now";
 export const REF = /core@\d+\.\d+:\d{3}(?:\.[0-9a-z]+)*/g;

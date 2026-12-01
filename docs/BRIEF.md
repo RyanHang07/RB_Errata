@@ -2100,3 +2100,27 @@ still means the prompt's size and doctor's prefill rate is unchanged.
 `make determinism` now runs a GPU control without it, GPU with it and CPU
 with it. `make version-reuse V=1.5` recounts the "embedded / from cache"
 line from the database. Predictions in `docs/RECALL.md` (written first).
+
+### A60. Website debloat (2026-12-01)
+
+The public site carried more than its content needed. Measured before and
+after on the static export:
+
+| | before | after |
+|---|---|---|
+| export size | 2.1 MB | 208 KB |
+| JavaScript per page | 574 KB | 0 |
+| docs pages | 17 | 8 |
+| npm dependencies (direct) | 17 | 10 |
+
+How: seven pages under 12 lines were merged into their neighbours (the five
+tool pages into one Tools page; versions, naive search, pipeline and the
+question set into How it works; quick start into Installation; credits into
+Introduction). The search menu (cmdk), the sliding nav underline, the
+build-time star count and the class-merging helpers went; Tailwind went too,
+because the site used only its reset, never its utility classes. With no
+client components left, Next.js's runtime did nothing but take over
+navigation, so a post-build step (`site/scripts/strip-js.mjs`) removes it
+from the export; the step refuses to run if a `"use client"` component is
+ever added back. The timeline's "today" (really the build date) was removed.
+The look (A58) is unchanged.

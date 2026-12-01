@@ -1,22 +1,16 @@
-// shadcn-style Button: variants through cva, styling through the classes in
-// globals.css. "magic" and "gold" are kept as variant names so call sites
-// don't change; they now mean primary (ink) and secondary (outlined).
-import { cva, type VariantProps } from "class-variance-authority";
+// A link styled as a button. Two variants: "magic" is the primary (ink)
+// action, "gold" the secondary (outlined); the names are kept from the
+// first build so call sites didn't change. No class-merging library: one
+// component with two variants doesn't need one (A60).
 import Link from "next/link";
-import { cn } from "@/lib/utils";
 
-const button = cva("btn", {
-  variants: { variant: { magic: "btn-primary", gold: "btn-ghost" } },
-  defaultVariants: { variant: "gold" },
-});
+type Props = { href: string; variant?: "magic" | "gold"; children: React.ReactNode };
 
-type Props = VariantProps<typeof button> & { href: string; className?: string; children: React.ReactNode };
-
-export function Button({ href, variant, className, children }: Props) {
-  const external = href.startsWith("http");
-  return external ? (
-    <a href={href} className={cn(button({ variant }), className)}>{children}</a>
+export function Button({ href, variant = "gold", children }: Props) {
+  const className = `btn ${variant === "magic" ? "btn-primary" : "btn-ghost"}`;
+  return href.startsWith("http") ? (
+    <a href={href} className={className}>{children}</a>
   ) : (
-    <Link href={href} className={cn(button({ variant }), className)}>{children}</Link>
+    <Link href={href} className={className}>{children}</Link>
   );
 }

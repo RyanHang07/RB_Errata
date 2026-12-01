@@ -1,11 +1,9 @@
-"use client";
+// Docs navigation. Rendered on the server by each docs page, which knows its
+// own slug, so the current page is marked without client-side JavaScript.
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { NAV } from "@/lib/docs";
 
-export function DocsSidebar() {
-  const path = usePathname() || "";
-  const current = path === "/docs/" || path === "/docs" ? "introduction" : path.split("/")[2];
+export function DocsSidebar({ current }: { current: string }) {
   return (
     <aside className="sidebar" aria-label="Documentation">
       {NAV.map((g) => (
@@ -13,8 +11,7 @@ export function DocsSidebar() {
           <h4>{g.group}</h4>
           {g.pages.map((p) => (
             <Link key={p.slug} href={`/docs/${p.slug}/`} aria-current={p.slug === current ? "page" : undefined}>
-              {g.group === "Tools reference" ? <code>{p.title}</code> : p.title}
-              {p.soon && <span className="soon">soon</span>}
+              {p.title}
             </Link>
           ))}
         </div>

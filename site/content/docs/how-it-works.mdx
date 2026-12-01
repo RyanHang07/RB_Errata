@@ -1,0 +1,34 @@
+## Versions and dates
+
+Riot updates the Core Rules with each expansion. Every version is stored with the dates it was in force, taken from Riot's patch notes, not the date printed on the PDF: v1.4 is printed 16 July 2026 but took effect 24 July 2026.
+
+A version is in force from its effective date up to, but not including, the next version's. On the day v1.4 takes effect, v1.3 is already out.
+
+<VersionsTable />
+
+## Why naive search fails
+
+With every version searched together, most of the top-5 slots go to versions that weren't in force on the question's date. Most are the same rule with slightly different wording or a new number.
+
+That is worse than missing: on version-change questions, naive search ranked an outdated rule above the right one <OutdatedFirst /> of the time. An answer built on it states an old rule as current, with a citation.
+
+## Search pipeline
+
+1. Remove every rule not in force on your date (SQL, before ranking), so an outdated rule can never come out on top.
+2. Embed the question with Qwen3-Embedding and rank by meaning.
+3. Return the top 5.
+
+Tested and dropped:
+
+- **Keyword search with rank fusion:** helped expert rulings slightly but cost version-change questions 13 points.
+- **Cross-encoder reranking:** gained 7 to 9 points on version changes, but took over 10 seconds per question on a CPU.
+
+## The question set
+
+224 labelled questions in three groups, reported separately and never pooled into one number:
+
+- **Expert rulings (<Count group="expert-ruling" />):** adapted from Riftbound FAQ by Christian "Near" Ivicevic.
+- **FAQ-backed (<Count group="expert-ruling-faq" />):** rulings that rely on an official Riot FAQ.
+- **Version changes (<Count group="version-change" />):** written for this project from the differences between rules versions.
+
+A random sample was checked by hand: <Review />. Every configuration, with the prediction written before it ran, is on [Results](/results/).

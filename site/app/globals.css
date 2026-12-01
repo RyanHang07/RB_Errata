@@ -7,13 +7,15 @@
    links and actions. It follows the reader's light or dark setting.
    Tailwind supplies the reset and layout utilities; the components live
    here as classes, so the class names the pages use are unchanged. */
-@import "tailwindcss";
-
-@theme {
-  --font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
-  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
+/* A small reset in place of Tailwind (A60): the site used Tailwind only for
+   its reset, never its utility classes. */
+*, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid }
+html { -webkit-text-size-adjust: 100%; tab-size: 4 }
+img, svg { display: block; vertical-align: middle }
+ol, ul { list-style: none }
+button, input { font: inherit; color: inherit; background: none }
+table { border-collapse: collapse }
+a { text-decoration: inherit }
 
 :root {
   --bg: #f6f7f4; --surface: #ffffff; --surface-2: #eceee8; --fg: #1b1e22; --head: #0e1013;
@@ -24,7 +26,7 @@
   --tier-base: #b9bdb5; --tier-kept: #7d93d6; --tier-best: #1e4fd8;
   --font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
   --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -46,7 +48,6 @@
   color-scheme: dark;
 }
 
-* { box-sizing: border-box }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased }
 a { color: inherit }
 code, pre, kbd { font-family: var(--font-mono) }
@@ -64,23 +65,12 @@ header.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; 
 .nav-links a { text-decoration: none; color: var(--muted); font-weight: 500; font-size: 14.5px; padding: 17px 0; position: relative }
 .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--head) }
 .nav-right { margin-left: auto; display: flex; align-items: center; gap: 8px }
-.search-btn { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 6px 0 11px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; min-width: 230px }
-.search-btn:hover { border-color: var(--line-strong); color: var(--fg) }
-.search-btn kbd { margin-left: auto; font-size: 11px; border: 1px solid var(--line); border-radius: 2px; padding: 1px 5px; background: var(--bg); color: var(--muted) }
 .icon-btn { height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--fg); font: inherit; font-size: 13px; cursor: pointer; text-decoration: none }
 .icon-btn:hover { border-color: var(--line); color: var(--head) }
-.stars { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600 }
-@media (max-width: 860px) { .gh { display: none } .search-btn { min-width: 0 } .search-btn .label, .search-btn kbd { display: none } .nav-inner { gap: 18px } }
-@media (max-width: 520px) { .nav-links { gap: 14px } .nav-inner { gap: 14px } .brand-name { display: none } .nav-right { gap: 2px } }
+@media (max-width: 860px) { .nav-inner { gap: 18px } }
+@media (max-width: 520px) { .nav-links { gap: 14px } .nav-inner { gap: 14px } .nav-right { gap: 2px } }
 @media (max-width: 380px) { .nav-links .opt { display: none } }
 
-/* one underline slides between the active section links; hidden on the
-   landing page, it appears in place the first time a section is active */
-.nav-dia { position: absolute; left: 0; bottom: -1px; height: 2px; width: var(--w, 0px); z-index: 1; pointer-events: none; background: var(--ink);
-  opacity: 0; transform: translateX(var(--x, 0px)); transition: transform .35s cubic-bezier(.2,.7,.2,1), width .35s cubic-bezier(.2,.7,.2,1), opacity .2s ease }
-.nav-dia.on { opacity: 1 }
-.nav-dia.jump { transition: none }
-@media (prefers-reduced-motion: reduce) { .nav-dia { transition: opacity .2s ease } }
 
 /* ---------- buttons ---------- */
 .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 3px; font-weight: 600; font-size: 14.5px; text-decoration: none; cursor: pointer; border: 1px solid transparent }
@@ -130,7 +120,7 @@ ins, .ins { color: inherit; text-decoration: underline; text-decoration-color: v
 .redline .sign { font: 600 16px/1.35 var(--font-mono); text-align: center }
 .redline .was .sign { color: var(--del) } .redline .now .sign { color: var(--ins) }
 .redline .claim { margin: 0; color: var(--fg) }
-.redline .claim b { font-family: var(--font-display); font-weight: 600; font-size: 19px; margin-right: 6px }
+.redline .claim b { font-family: var(--font-display); font-weight: 500; font-size: 19px; margin-right: 6px }
 .redline .was .claim { color: var(--muted) }
 .redline .was .claim b { color: var(--del); text-decoration: line-through; text-decoration-thickness: 2px }
 .redline .now .claim b { color: var(--head); text-decoration: underline; text-decoration-color: var(--ins); text-decoration-thickness: 2px; text-underline-offset: 4px }
@@ -140,15 +130,13 @@ ins, .ins { color: inherit; text-decoration: underline; text-decoration-color: v
 
 /* version timeline under the hero: a ruler with one mark per version */
 .timeline { max-width: 1100px; margin: 0 auto; padding: 0 16px 28px }
-.timeline ol { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line-strong); display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)) auto; gap: 12px; font: 500 12px/1.4 var(--font-mono); color: var(--muted) }
+.timeline ol { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line-strong); display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 12px; font: 500 12px/1.4 var(--font-mono); color: var(--muted) }
 .timeline li { position: relative; padding-top: 4px }
 .timeline li::before { content: ""; position: absolute; top: -17px; left: 0; width: 1px; height: 9px; background: var(--line-strong) }
 .timeline li b { display: block; color: var(--fg); font-weight: 600 }
 .timeline li.now::before { width: 3px; height: 13px; top: -19px; background: var(--ink) }
 .timeline li.now b { color: var(--ink) }
-.timeline li.today { text-align: right }
-.timeline li.today::before { display: none }
-@media (max-width: 640px) { .timeline ol { grid-template-columns: repeat(3, minmax(0, 1fr)) } .timeline li::before { display: none } .timeline li.today { text-align: left; grid-column: 1 / -1 } }
+@media (max-width: 640px) { .timeline ol { grid-template-columns: repeat(3, minmax(0, 1fr)) } .timeline li::before { display: none } }
 
 /* ---------- landing below the hero ---------- */
 .landing { max-width: 1100px; margin: 0 auto; padding: 56px 16px 96px; display: grid; gap: 64px }
@@ -195,13 +183,13 @@ ins, .ins { color: inherit; text-decoration: underline; text-decoration-color: v
 .sidebar a:hover { color: var(--head) }
 .sidebar a[aria-current="page"] { color: var(--head); font-weight: 600; border-left-color: var(--ink); background: var(--ink-soft) }
 .sidebar code { font-size: 13px }
-.sidebar .soon { font: 500 10.5px/1.5 var(--font-mono); color: var(--muted); border: 1px solid var(--line); border-radius: 2px; padding: 0 5px; margin-left: 6px }
 article.doc { padding: 32px 0 80px; min-width: 0; max-width: 760px }
 .crumbs { font: 500 12.5px/1.4 var(--font-mono); color: var(--muted); margin-bottom: 10px }
 .crumbs b { color: var(--ink); font-weight: 500 }
 article.doc h1 { font-size: 40px; margin: 0 0 10px }
 article.doc .lede { font-size: 18px; color: var(--muted); margin: 0 0 28px }
 article.doc h2 { font-size: 25px; margin: 40px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); scroll-margin-top: 72px }
+article.doc h3 { font-size: 19px; margin: 26px 0 8px }
 article.doc p, article.doc li { max-width: 68ch }
 article.doc p { margin: 0 0 14px }
 article.doc ul, article.doc ol { margin: 0 0 16px }
@@ -242,13 +230,3 @@ tr[data-tier="base"] { --tier: var(--tier-base) } tr[data-tier="kept"] { --tier:
 footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--line) }
 footer div { max-width: 1400px; margin: 0 auto; padding: 26px 16px }
 
-/* ---------- command menu (cmdk, shadcn's Command) ---------- */
-[cmdk-overlay] { position: fixed; inset: 0; z-index: 50; background: color-mix(in srgb, var(--head) 35%, transparent) }
-[cmdk-dialog] { position: fixed; z-index: 51; top: 14vh; left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 32px));
-  background: var(--surface); color: var(--fg); border: 1px solid var(--line-strong); border-radius: 4px; box-shadow: 0 24px 60px rgba(0,0,0,.25) }
-[cmdk-input] { width: 100%; border: 0; border-bottom: 1px solid var(--line); padding: 16px 18px; font: inherit; background: transparent; color: var(--head); outline: none }
-[cmdk-list] { max-height: 340px; overflow-y: auto; padding: 6px }
-[cmdk-group-heading] { padding: 8px 12px 4px; font: 500 12px/1.4 var(--font-mono); color: var(--muted) }
-[cmdk-item] { padding: 9px 12px; font-size: 15px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; border-radius: 3px }
-[cmdk-item][data-selected="true"] { background: var(--ink-soft); color: var(--head) }
-[cmdk-empty] { padding: 12px; color: var(--muted); font-size: 14px }

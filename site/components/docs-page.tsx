@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DocsSidebar } from "@/components/docs-sidebar";
 import { CONTENT } from "@/lib/content";
 import { findPage } from "@/lib/docs";
 import { toc } from "@/lib/toc";
@@ -12,6 +13,7 @@ export async function DocsPage({ slug }: { slug: string }) {
   const headings = toc(slug);
   return (
     <>
+      <DocsSidebar current={slug} />
       <article className="doc">
         <div className="crumbs">Docs / <b>{page.group}</b></div>
         <h1>{page.title}</h1>

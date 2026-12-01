@@ -18,3 +18,13 @@ make doctor        # every line should say pass
 ## Pinned models
 
 Every model is pinned by digest. If a download doesn't match, `make doctor` fails and says why, instead of quietly using a different model.
+
+## First search
+
+```
+make search Q="Does a countered spell count as played?" AS_OF=2026-02-04
+```
+
+Each result shows its rule reference, the dates it was in force, and how close it is to your question. Leave out `AS_OF` to see the naive search, which mixes all versions.
+
+Next: connect [Claude Desktop](/docs/claude-desktop/) or start the [local web app](/docs/local-app/).

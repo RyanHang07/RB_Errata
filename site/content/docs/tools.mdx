@@ -1,0 +1,149 @@
+The MCP server and the local app offer the same five tools. Each result says which rules version it came from.
+
+## search_rules
+
+Find the rules that answer a question, using only rules in force on a date.
+
+### Input
+
+<Params>
+  <Param name="question" type="string, required">The rules question, in plain language.</Param>
+  <Param name="as_of" type="date, default today">YYYY-MM-DD. Only rules in force on this date are searched. Dates before 24 Oct 2025 are refused: v1.0 has no known effective date.</Param>
+  <Param name="k" type="integer, default 5">How many passages to return, 1 to 20.</Param>
+</Params>
+
+### Output
+
+`as_of`, the `version_in_effect` on that date, the `method` used, and a list of `passages`. Each passage has:
+
+- `ref`: where the passage starts, like `core@1.4:419.4`.
+- `rules`: every rule number inside it, version-qualified.
+- `version`, `valid_from`, `valid_to` (empty if still current).
+- `newer_version_exists`: true when a later version has replaced this one.
+- `text`: the rule text, from your local database.
+
+The search is always the configuration measured as best: a date filter before ranking, with the Qwen3 embedder. Configurations that were tested and dropped are not offered.
+
+### Example
+
+```
+{ "question": "Can an effect play a gear directly to a battlefield?", "as_of": "2026-10-01" }
+```
+
+### Errors
+
+- **as_of is before 2025-10-24:** no datable version existed then.
+- **not a date:** use YYYY-MM-DD.
+- **k out of range, or an empty question.**
+- **database unreachable**, **Ollama unreachable**, **embedder check failed**, **database differs from data/corpus.json:** see [Claude Desktop](/docs/claude-desktop/).
+
+### How good is it?
+
+The right rule is in the top 5 for <Recall group="version-change" withInterval /> of version-change questions and <Recall group="expert-ruling" /> of expert rulings. See [Results](/results/).
+
+## ask
+
+The full agent: an answer with versioned citations and a confidence score.
+
+### Input
+
+<Params>
+  <Param name="question" type="string, required">The rules question, in plain language.</Param>
+  <Param name="as_of" type="date, default today">YYYY-MM-DD. The agent only reads rules in force on this date.</Param>
+</Params>
+
+### What happens
+
+1. **Route:** the local model decides whether the question names a specific card. Card text is not in the corpus yet, so those answers carry a note saying so.
+2. **Retrieve:** the five passages that best match, from rules in force on the date.
+3. **Answer:** the local model answers from those passages, citing each rule. Any long run of copied rule text is replaced before you see it.
+4. **Check:** a confidence score from measurable signals, never the model's own claim, plus a warning if a newer rules version is published but not loaded yet.
+5. **Re-search once** if confidence is low: ten passages instead of five, then answer again.
+
+### Output
+
+`answer`, `citations` (version-qualified rule references), `sources` (each with its validity dates), `confidence`, `confidence_standing` and `warnings`.
+
+<Callout>`confidence_standing` says whether the score passed its calibration check. If it says UNCALIBRATED, the number is not a probability. With no confidence model configured, there is no score and no re-search.</Callout>
+
+### From the terminal
+
+```
+make ask Q="Does a countered spell still count for Legion?" AS_OF=2026-05-01
+```
+
+### Errors
+
+The same as [search_rules](#search-rules), plus **generator check failed** when the answer model's pin does not match: run `make doctor`.
+
+## what_changed
+
+How a rule changed between two versions, word by word.
+
+### How rules are matched
+
+Riot renumbers hundreds of rules at every update, so the same rule can carry a different number in each version. Rules are matched by their wording, never by number.
+
+### Input
+
+<Params>
+  <Param name="from_version" type="string, required">The older version, like `1.3`.</Param>
+  <Param name="to_version" type="string, required">The newer version, like `1.4`.</Param>
+  <Param name="ref" type="string, optional">One rule, in either version. Without it, you get every changed rule.</Param>
+  <Param name="limit" type="integer, default 20">Without `ref`: how many changed rules to return, 1 to 100.</Param>
+</Params>
+
+### Output
+
+**With `ref`:** a `status` (`unchanged`, `renumbered`, `changed`, `added` or `removed`) and the rule's `old` and `new` sides, each with its ref and text.
+
+**Without `ref`:** `counts` of changed, added and removed rules; the changed rules, wording that flips meaning (may and must, not) first; and the refs of added and removed rules.
+
+### Example
+
+```
+{ "from_version": "1.3", "to_version": "1.4", "ref": "core@1.4:419.4.a" }
+```
+
+The first call reads both PDFs and takes several seconds. `make diff` shows the same comparison in the terminal.
+
+### Errors
+
+- **from_version must be older than to_version.**
+- **ref is from another version** than the two compared.
+- **has no rule**, **no known effective date**, **missing PDF:** as in [get_rule](#get-rule).
+
+## get_rule
+
+The exact text of one rule in one version.
+
+### Input
+
+<Params>
+  <Param name="ref" type="string, required">Document, version and number, like `core@1.4:419.4.a`.</Param>
+</Params>
+
+### Output
+
+`ref`, `version`, `valid_from`, `valid_to`, `newer_version_exists` and the rule's `text`. Shown on your machine only.
+
+The text is read from the rules PDF in `data/raw/`, after checking the file matches its pinned SHA-1. The first call for a version reads the whole PDF and takes several seconds; later calls are instant.
+
+### Errors
+
+- **not a rule reference:** use the form `core@1.4:419.4.a`.
+- **no known effective date:** v1.0 is not searchable.
+- **has no rule:** the number does not exist in that version. Numbers change between versions, so `search_rules` is the way to find a rule by meaning.
+- **missing** or **does not match its pinned SHA-1:** run `make fetch`.
+
+## list_versions
+
+Every rules version and the dates it was in force.
+
+<VersionsTable />
+
+Effective dates come from Riot's patch notes. Where a page states no date, the announcement date is used and marked as such.
+
+### Input and output
+
+`list_versions` takes no input. It returns every version with `valid_from`, `valid_to` and `date_basis` (`announcement-date` when the patch notes state no date), or `searchable: false` with the reason.

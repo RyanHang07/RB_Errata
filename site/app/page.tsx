@@ -7,7 +7,6 @@ import { fmtDate, versions } from "@/lib/results";
 export default function Home() {
   const known = versions.filter((v) => v.effective);
   const current = known[known.length - 1];
-  const today = new Date().toISOString().slice(0, 10); // build date: the site is rebuilt on each deploy
   return (
     <main>
       <section className="hero-band" aria-label="Introduction">
@@ -28,7 +27,6 @@ export default function Home() {
             {known.map((v) => (
               <li key={v.version} className={v === current ? "now" : undefined}><b>v{v.version}</b>{fmtDate(v.effective!)}</li>
             ))}
-            <li className="today">today: {fmtDate(today)}</li>
           </ol>
         </div>
       </section>

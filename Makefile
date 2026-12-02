@@ -161,13 +161,22 @@ injection:  ## slice 16: planted-passage attacks x prompts x 20 questions [DEFEN
 injection-report:  ## recompute: make injection-report RUN=evals/runs/injection-...
 	$(UV) python -m rb_errata.cli injection-report $(RUN)
 
-app-install:  ## slice 17: install the local app's exact npm versions (app/package-lock.json)
-	cd app && npm ci
+# A61: `make app` installs and builds the front end itself when needed, so a
+# fresh clone needs one command. Make compares file times: npm ci reruns only
+# when the lockfile changed, the build only when a source file did.
+APP_SRC := $(wildcard app/src/* app/index.html app/vite.config.ts app/tsconfig.json)
 
-app-build:  ## build the local app's front end into app/dist
+app/node_modules/.package-lock.json: app/package-lock.json
+	cd app && npm ci --no-audit --no-fund
+
+app/dist/index.html: app/node_modules/.package-lock.json $(APP_SRC)
 	cd app && npm run build
 
-app:  ## run the local app at http://localhost:8765 (needs db-up and Ollama; Ctrl+C to stop)
+app-install: app/node_modules/.package-lock.json  ## install the local app's exact npm versions (make app does this)
+
+app-build: app/dist/index.html  ## build the local app's front end (make app does this)
+
+app: app/dist/index.html  ## run the local app at http://localhost:8765 (needs db-up and Ollama; Ctrl+C to stop)
 	$(UV) python -m rb_errata.app
 
 app-dev:  ## front-end development with hot reload at http://localhost:5173 (run `make app` too)

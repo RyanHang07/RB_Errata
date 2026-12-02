@@ -377,7 +377,11 @@ class AgentBackend(Backend):
                     if not path.exists():
                         raise ToolError(f"confidence model {path} not found; check .env")
                     self._model = json.loads(path.read_text())
-                self._graph = graph.build(graph.Deps.live(settings, self._client, self._model))
+                self._graph = graph.build(
+                    graph.Deps.live(
+                        settings, self._client, self._model, re_search=settings.agent_re_search
+                    )
+                )
             state, _ = graph.ask(self._graph, question, as_of)
             return state, self._model
         except PinError as e:

@@ -54,17 +54,17 @@ The full agent: an answer with versioned citations and a confidence score.
 
 ### What happens
 
-1. **Route:** the local model decides whether the question names a specific card. Card text is not in the corpus yet, so those answers carry a note saying so.
+1. **Route:** the local model decides whether the question names a specific card. Card text is not in the corpus yet (the card library is a pending feature), so those answers carry a note saying so.
 2. **Retrieve:** the five passages that best match, from rules in force on the date.
 3. **Answer:** the local model answers from those passages, citing each rule. Any long run of copied rule text is replaced before you see it.
 4. **Check:** a confidence score from measurable signals, never the model's own claim, plus a warning if a newer rules version is published but not loaded yet.
-5. **Re-search once** if confidence is low: ten passages instead of five, then answer again.
+5. **Re-search once** if confidence is low and `RB_AGENT_RE_SEARCH=true` is set in `.env`: ten passages instead of five, then answer again. Off by default: in testing it was not shown to help and made answers about twice as slow.
 
 ### Output
 
 `answer`, `citations` (version-qualified rule references), `sources` (each with its validity dates), `confidence`, `confidence_standing` and `warnings`.
 
-<Callout>`confidence_standing` says whether the score passed its calibration check. If it says UNCALIBRATED, the number is not a probability. With no confidence model configured, there is no score and no re-search.</Callout>
+<Callout>`confidence_standing` says whether the score passed its calibration check. If it says UNCALIBRATED, the number is not a probability. The score is on by default, using the model committed with the project; set `RB_CONFIDENCE_MODEL=` (empty) in `.env` to turn it off.</Callout>
 
 ### From the terminal
 

@@ -310,10 +310,15 @@ def _ask(args: argparse.Namespace) -> int:
     from rb_errata.ollama import Ollama
 
     settings = config.load()
-    model = json.loads(Path(args.conf).read_text()) if args.conf else None
+    # Same defaults as the tools (A61): the committed score unless CONF names
+    # another, and the second search only if RB_AGENT_RE_SEARCH is on.
+    conf = args.conf or settings.confidence_model
+    model = json.loads(Path(conf).read_text()) if conf else None
     client = Ollama(settings)
     try:
-        g = graph.build(graph.Deps.live(settings, client, model))
+        g = graph.build(
+            graph.Deps.live(settings, client, model, re_search=settings.agent_re_search)
+        )
         day = date.fromisoformat(args.as_of) if args.as_of else date.today()
         state, secs = graph.ask(g, args.question, day)
     finally:

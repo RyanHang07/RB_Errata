@@ -78,8 +78,13 @@ class Settings:
 
     # --- Agent (slice 14) ------------------------------------------------
     # Path to a confidence.json written by `make confidence`. Empty: the agent
-    # answers without a confidence score and never re-searches, and says so.
-    confidence_model: str = ""
+    # answers without a confidence score, and says so. A61: defaults to the
+    # committed model, which passed its calibration check (ECE 0.068); before,
+    # the score was off unless a setting no doc mentioned was set.
+    confidence_model: str = "evals/runs/answers-qwen3-2026-11-03T0511Z/confidence.json"
+    # A61: a second, wider search when confidence is low. Off: not shown to
+    # help (+5 points, p = 0.08) and 123% slower. RB_AGENT_RE_SEARCH=true.
+    agent_re_search: bool = False
 
     # --- Reranking (slice 9) ---------------------------------------------
     # A cross-encoder reads the question and one passage together and scores

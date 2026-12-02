@@ -23,9 +23,13 @@ version-aware search.
 - **MCP server** for Claude Desktop: `search_rules`, `ask`, `get_rule`,
   `what_changed`, `list_versions`. Every result says which version it came from.
 - **Local web app** (`make app`) with the same tools in a browser.
-- **Documentation site** (`site/`, not yet deployed).
+- **Documentation site** (`site/`), static, no JavaScript.
 - **New rules versions** are detected by a weekly check and added with one
   command (`make integrate`).
+
+**Pending: card library.** Card text, so questions about specific cards can be
+answered. It waits on Riot's approval of the product registration and an API
+key; card text will come only from Riot's API and stay on your machine.
 
 ## Measured
 
@@ -58,7 +62,7 @@ ollama pull qwen3-embedding:0.6b
 ollama pull qwen3:4b-instruct-2507-q4_K_M
 make ingest                        # downloads the rules, dates them, embeds them
 make doctor                        # every line should say pass
-make app                           # local app on http://127.0.0.1:8765
+make app                           # local app on http://127.0.0.1:8765 (builds itself on first run)
 ```
 
 Models are pinned by digest: if a download doesn't match, `make doctor`

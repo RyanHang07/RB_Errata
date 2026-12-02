@@ -2,7 +2,8 @@
 
     START -> route -> retrieve -> answer -> check --(confident, or tried twice)--> finish -> END
                          ^                    |
-                         +---- re_search <----+  (confidence below THRESHOLD, first try only)
+                         +---- re_search <----+  (confidence below THRESHOLD, first try only,
+                                                  and only when Deps.re_search is on)
 
 - route: does the question name a specific card? Asked of the generator,
   JSON-constrained. Card questions get a note in the answer: card text is
@@ -74,9 +75,15 @@ class Deps:
     confidence: Callable[[dict[str, Any], date], float | None]
     freshness: Callable[[date], list[str]]
     max_tokens: int = 400
+    # A61: the second, wider search is separate from the score. The agent run
+    # found it not shown to help (+5 points, p = 0.08) at 123% more time, so
+    # the tools default it off; the measured agent (`make agent-run`) keeps it.
+    re_search: bool = True
 
     @classmethod
-    def live(cls, settings: Any, client: Any, model: dict[str, Any] | None) -> Deps:
+    def live(
+        cls, settings: Any, client: Any, model: dict[str, Any] | None, *, re_search: bool
+    ) -> Deps:
         """The real wiring: Ollama, Postgres, the saved confidence model."""
         from rb_errata import confidence as conf
         from rb_errata import tools
@@ -94,7 +101,7 @@ class Deps:
         def score(row: dict[str, Any], day: date) -> float | None:
             return None if model is None else conf.score(model, conf.signals(row, day, windows))
 
-        return cls(gen, search, score, tools.freshness, settings.gen_max_tokens)
+        return cls(gen, search, score, tools.freshness, settings.gen_max_tokens, re_search)
 
 
 def row_of(state: State, answer_tokens: int) -> dict[str, Any]:
@@ -163,7 +170,7 @@ def build(deps: Deps) -> Any:
 
     def after_check(state: State) -> str:
         c = state.get("confidence")
-        if c is not None and c < THRESHOLD and state["attempts"] == 0:
+        if deps.re_search and c is not None and c < THRESHOLD and state["attempts"] == 0:
             return "re_search"
         return "finish"
 

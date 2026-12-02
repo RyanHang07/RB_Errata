@@ -95,7 +95,7 @@ def run(
             "answers": rows,
         }, indent=1) + "\n")  # fmt: skip
 
-    graph = agent_graph.build(agent_graph.Deps.live(settings, client, model))
+    graph = agent_graph.build(agent_graph.Deps.live(settings, client, model, re_search=True))
     questions = load_questions()[:limit] if limit else load_questions()
     done = {r["id"] for r in rows}
     cp = counterparts_mod.load()

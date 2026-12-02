@@ -2132,3 +2132,25 @@ light theme A58 added; the API accepted any Host header, so a web page could
 reach it through a domain resolving to 127.0.0.1 (DNS rebinding), now
 refused (tested). Added: Ctrl+Enter submits, and a slow answer shows how many
 seconds it has been working.
+
+### A61. Score on, second search optional, one-command app, shorter home page (2026-12-02)
+
+- **Confidence score on by default.** `confidence_model` now defaults to the
+  committed model (`answers-qwen3-2026-11-03T0511Z/confidence.json`, ECE
+  0.068). Before, every answer in the app and Claude Desktop said "no
+  confidence score" unless an undocumented setting was set.
+- **Second search split from the score.** It was tied to the score being
+  present. Now `RB_AGENT_RE_SEARCH`, default off: the agent run found it not
+  shown to help (+5 points, p = 0.08) at 123% more time. `make agent-run`
+  still runs it, so the measured agent stays the one in RECALL.md; `make ask`
+  and the tools use the defaults.
+- **`make app` installs and builds the front end when needed** (Make file
+  targets on the lockfile and the sources), so a fresh clone needs one
+  command.
+- **Home page cut to a claim, the redline example, three numbers and four
+  links into the docs.** Removed from it: the version timeline (the versions
+  table is in How it works), the stat tiles' long notes (on Results), the
+  three feature blurbs and the how-it-works steps with a JSON example (both
+  in the docs).
+- **Card library: pending.** Noted on the Introduction page and the README;
+  it waits on Riot's approval and an API key.

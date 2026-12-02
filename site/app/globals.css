@@ -107,10 +107,7 @@ ins, .ins { color: inherit; text-decoration: underline; text-decoration-color: v
 .hero h1 em { font-style: italic; color: var(--ink) }
 .hero p { font-size: 18px; color: var(--muted); margin: 0; max-width: 58ch }
 .hero .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px }
-.dateline { font: 500 13px/1.4 var(--font-mono); color: var(--muted); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 }
-.dateline b { color: var(--head); font-weight: 600 }
 
-/* the redline exhibit: one question, the old answer struck, the new one inserted */
 .redline { border: 1px solid var(--line); border-radius: 3px; background: var(--surface); font-size: 15px }
 .redline header { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); font: 500 12px/1.4 var(--font-mono); color: var(--muted) }
 .redline .q { margin: 0; padding: 16px 16px 4px; font-family: var(--font-display); font-size: 20px; line-height: 1.3; color: var(--head) }
@@ -128,47 +125,28 @@ ins, .ins { color: inherit; text-decoration: underline; text-decoration-color: v
 .redline .meta code { color: var(--head) }
 .redline figcaption { padding: 10px 16px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); background: var(--surface-2) }
 
-/* version timeline under the hero: a ruler with one mark per version */
-.timeline { max-width: 1100px; margin: 0 auto; padding: 0 16px 28px }
-.timeline ol { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line-strong); display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 12px; font: 500 12px/1.4 var(--font-mono); color: var(--muted) }
-.timeline li { position: relative; padding-top: 4px }
-.timeline li::before { content: ""; position: absolute; top: -17px; left: 0; width: 1px; height: 9px; background: var(--line-strong) }
-.timeline li b { display: block; color: var(--fg); font-weight: 600 }
-.timeline li.now::before { width: 3px; height: 13px; top: -19px; background: var(--ink) }
-.timeline li.now b { color: var(--ink) }
-@media (max-width: 640px) { .timeline ol { grid-template-columns: repeat(3, minmax(0, 1fr)) } .timeline li::before { display: none } }
 
 /* ---------- landing below the hero ---------- */
-.landing { max-width: 1100px; margin: 0 auto; padding: 56px 16px 96px; display: grid; gap: 64px }
-.proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border: 1px solid var(--line); border-radius: 3px; background: var(--surface) }
-.proof > div { container-type: inline-size; padding: 24px 22px; display: grid; gap: 6px; align-content: start }
+.landing { max-width: 1100px; margin: 0 auto; padding: 48px 16px 80px; display: grid; gap: 40px }
+/* three numbers: before (struck) and after */
+.proof { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 3px; background: var(--surface) }
+.proof > div { padding: 20px 22px; display: grid; gap: 8px; align-content: start }
 .proof > div + div { border-left: 1px solid var(--line) }
-@media (max-width: 760px) { .proof > div + div { border-left: 0; border-top: 1px solid var(--line) } }
-.proof .k { font-weight: 600; font-size: 14px; color: var(--head); min-height: 2.8em }
-.proof .pair { display: grid; grid-template-columns: minmax(0, max-content) auto minmax(0, max-content); justify-content: start; align-items: end; column-gap: 12px; margin: 6px 0 4px }
-.proof .pair > div { display: grid; gap: 1px; min-width: 0 }
-.proof .num { font-family: var(--font-display); font-weight: 500; font-size: clamp(30px, 17cqi, 42px); line-height: 1; font-variant-numeric: tabular-nums; color: var(--head) }
-.proof .was .num { font-size: clamp(20px, 10cqi, 26px); color: var(--muted); text-decoration: line-through; text-decoration-color: var(--del); text-decoration-thickness: 2px }
-.proof .unit { font-size: 13px; font-weight: 600; color: var(--fg) }
-.proof .was .unit { color: var(--muted); font-weight: 400 }
-.proof .who { font: 500 11.5px/1.3 var(--font-mono); color: var(--muted); white-space: normal; min-height: 2.6em }
-.proof .now .who { color: var(--ins) }
-.proof .arrow { color: var(--muted); font-size: 20px; padding-bottom: 50px }
-.proof .n { font-size: 14px; color: var(--muted) }
-@media (max-width: 760px) { .proof .k, .proof .who { min-height: 0 } }
-.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px 40px; padding-top: 32px; border-top: 1px solid var(--line) }
-.feature { display: grid; gap: 8px; align-content: start }
-.feature .label { font: 500 12.5px/1.4 var(--font-mono); color: var(--ink) }
-.feature .label::before { content: "§ "; font-family: var(--font-display) }
-.feature h3 { margin: 0; font-size: 23px }
-.feature p { margin: 0; color: var(--muted); font-size: 15.5px }
-.how { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; align-items: center }
-@media (max-width: 860px) { .how { grid-template-columns: 1fr } }
-.how h2 { font-size: 30px; margin: 0 0 14px }
-.how ol { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; color: var(--muted) }
-.how ol li { counter-increment: step; display: block; position: relative; padding-left: 32px }
-.how ol li::before { content: counter(step) "."; position: absolute; left: 0; top: 0; font: 600 15px/1.6 var(--font-mono); color: var(--ink) }
-.how ol b { color: var(--head); font-weight: 600 }
+.proof .k { font-weight: 600; font-size: 14px; color: var(--head) }
+.proof .pair { display: flex; align-items: baseline; gap: 12px }
+.proof .num { font-family: var(--font-display); font-weight: 500; font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--head) }
+.proof .was { font-size: 24px; color: var(--muted); text-decoration: line-through; text-decoration-color: var(--del); text-decoration-thickness: 2px }
+.proof .arrow { color: var(--muted) }
+.proof-note { margin-top: 10px; font-size: 14px; color: var(--muted) }
+.proof-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; margin-left: 4px }
+@media (max-width: 760px) { .proof { grid-template-columns: 1fr } .proof > div + div { border-left: 0; border-top: 1px solid var(--line) } }
+/* links into the docs: where the home page used to repeat them */
+.links { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px }
+.links a { display: grid; gap: 4px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); text-decoration: none }
+.links a:hover { border-color: var(--ink) }
+.links b { font-family: var(--font-display); font-weight: 500; font-size: 20px; color: var(--head) }
+.links b::after { content: " →"; color: var(--ink) }
+.links span { font-size: 14.5px; color: var(--muted) }
 
 /* ---------- docs ---------- */
 .docs { max-width: 1400px; margin: 0 auto; padding: 0 16px; display: grid; grid-template-columns: 240px minmax(0, 1fr) 200px; gap: 40px }

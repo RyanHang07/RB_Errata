@@ -125,3 +125,12 @@ def test_compare_pairs_by_question_and_grades_the_router(
     assert "Re-search fired on 2/3" in text
     assert "Accuracy 1/2 = 50%" in text  # a right, b wrong; c has no category
     assert "(+67%)" in text  # 10 s against 6 s
+
+
+def test_re_search_off_keeps_the_score_but_searches_once() -> None:
+    """A61: the tools' default. Low confidence is still reported, not acted on."""
+    from dataclasses import replace
+
+    d, ks = deps([0.1])
+    state, _ = graph.ask(graph.build(replace(d, re_search=False)), "q", DAY)
+    assert ks == [5] and state["confidence"] == 0.1 and state["attempts"] == 0

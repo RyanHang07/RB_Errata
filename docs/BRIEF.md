@@ -2154,3 +2154,10 @@ seconds it has been working.
   in the docs).
 - **Card library: pending.** Noted on the Introduction page and the README;
   it waits on Riot's approval and an API key.
+
+**Addendum to A60 (2026-12-02): Vercel served the unstripped build.** The
+Next.js preset deploys from Next's own build output, not from `out/`, so the
+live site still shipped the runtime (seen in the user's page source).
+`site/vercel.json` now sets `"framework": null` and `"outputDirectory":
+"out"`: Vercel runs `npm run build` (which strips) and serves `out/` as
+plain files. The JSON format allows no comments, so the reason is here.

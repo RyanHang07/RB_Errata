@@ -8,12 +8,18 @@
 ```
 git clone https://github.com/RyanHang07/RB_Errata
 cd RB_Errata
+cp .env.example .env
 make install       # Python packages, exact versions
 make db-up         # Postgres + pgvector on localhost:5433
 ollama pull qwen3-embedding:0.6b
+ollama pull qwen3:4b-instruct-2507-q4_K_M
 make ingest        # downloads the rules, dates them, embeds them
-make doctor        # every line should say pass
+make doctor        # see below on the first run
 ```
+
+On the first run, `make doctor` fails on the generation model because its digest isn't pinned yet. It prints the digest it found: paste that after `RB_GEN_DIGEST=` in `.env` and run it again. Every line should then say pass.
+
+Riot no longer publishes Core Rules v1.3 (Unleashed), so a fresh install skips it. A search dated between 2026-03-30 and 2026-07-24 says v1.3 was in force and isn't on this machine, instead of answering from the wrong version.
 
 ## Pinned models
 

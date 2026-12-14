@@ -99,6 +99,33 @@ def test_search_reports_version_and_staleness() -> None:
     assert (p["valid_to"], p["newer_version_exists"]) == ("2026-07-24", True)
 
 
+def _without_v1_3(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A fresh install since the mirror went away: v1.3 skipped at ingest.
+    ws = {v: w for v, w in tools.windows().items() if v != "1.3"}
+    monkeypatch.setattr(tools, "windows", lambda: ws)
+
+
+def test_date_in_a_missing_versions_window_is_refused_by_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _without_v1_3(monkeypatch)
+    with raises(r"v1\.3 \(Unleashed\) was in force \(2026-03-30 to 2026-07-24\)"):
+        tools.search_rules("q", "2026-05-01", 5, fake_search)
+    # Either side of the gap is still a valid date.
+    assert tools._date("2026-03-29") == date(2026, 3, 29)
+    assert tools._date("2026-07-24") == date(2026, 7, 24)
+
+
+def test_missing_version_ref_and_listing_say_it_is_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _without_v1_3(monkeypatch)
+    with raises("no longer published"):
+        tools.parse_ref("core@1.3:100")
+    row = next(r for r in tools.list_versions()["versions"] if r["version"] == "1.3")
+    assert not row["searchable"] and "no longer published" in row["reason"]
+
+
 def test_search_boundary_day_is_the_new_version() -> None:
     # Half-open windows: on the day v1.4 takes effect, v1.3 is already out.
     assert tools.search_rules("q", "2026-07-24", 5, fake_search)["version_in_effect"] == "1.4"

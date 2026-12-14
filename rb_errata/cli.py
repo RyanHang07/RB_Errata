@@ -51,11 +51,15 @@ def _dates(args: argparse.Namespace) -> int:
 
 def _inspect(_: argparse.Namespace) -> int:
     """Parse and chunk every fetched PDF; no database, no model. Free."""
+    from rb_errata.ingest.fetch import present
     from rb_errata.ingest.pipeline import doc_chunks, token_counter
     from rb_errata.ingest.sources import CORE_RULES
 
     count = token_counter()
     for doc in CORE_RULES:
+        if not doc.downloadable and not present(doc):
+            print(f"{doc.id:<9} skipped: no longer published, no verified copy here")
+            continue
         printed, chunks = doc_chunks(doc, count)
         sizes = sorted(count(c.text) for c in chunks)
         refs = {r for c in chunks for r in c.refs}
@@ -191,15 +195,15 @@ def _mcp_check(_: argparse.Namespace) -> int:
 def _check_updates(_: argparse.Namespace) -> int:
     from rb_errata.ingest.updates import check_updates
 
-    lines, up_to_date = check_updates()
+    lines, result = check_updates()
     print("\n".join(lines))
-    return 0 if up_to_date else 1
+    return int(result)
 
 
 def _add_version(args: argparse.Namespace) -> int:
     from rb_errata.ingest.updates import add_version
 
-    print("\n".join(add_version(args.version, args.notes)))
+    print("\n".join(add_version(args.version, args.notes, args.pdf, args.name or "")))
     return 0
 
 
@@ -363,7 +367,7 @@ def _determinism(_: argparse.Namespace) -> int:
 def _integrate(args: argparse.Namespace) -> int:
     from rb_errata.ingest.updates import integrate
 
-    return integrate(args.version, args.notes)
+    return integrate(args.version, args.notes, pdf=args.pdf, name=args.name or "")
 
 
 def _regrade(args: argparse.Namespace) -> int:
@@ -477,7 +481,7 @@ def main(argv: list[str] | None = None) -> int:
         "recall-compare": (_recall_compare, "pair two recall runs: discordant counts, McNemar"),
         "taxonomy": (_taxonomy, "slice 12: one category for every miss in a recall run"),
         "mcp-check": (_mcp_check, "slice 15: the MCP server over stdio against the snapshot"),
-        "check-updates": (_check_updates, "slice 18: is a newer rules version out? exit 1 if so"),
+        "check-updates": (_check_updates, "new rules version out? exit 0 no, 1 yes, 2 unchecked"),
         "add-version": (_add_version, "slice 18: register a new rules version (pinned SHA-1)"),
         "version-impact": (_version_impact, "slice 18: what a version changes, which labels"),
         "version-reuse": (_version_reuse, "how much of a version was new text (from the cache)"),
@@ -522,9 +526,11 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("dir")
         if name == "recall":
             p.add_argument("--method", default="naive", help="naive | as-of | lexical | hybrid")
-        if name == "add-version":
-            p.add_argument("version", help="MAJOR.MINOR, like 1.5")
+        if name in ("add-version", "integrate"):
+            p.add_argument("version", help="MAJOR.MINOR, like 1.6")
             p.add_argument("--notes", required=True, help="Riot's patch notes URL")
+            p.add_argument("--pdf", help="Riot CDN PDF URL; default: the Rules Hub's new one")
+            p.add_argument("--name", help="the set's name, like Radiance")
         if name == "confidence":
             p.add_argument("--judge", help="judge slug when a run has several judgments files")
         if name == "injection":
@@ -546,9 +552,6 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument(
                 "--resume", help="continue a stopped run: its evals/runs/answers-... dir"
             )
-        if name == "integrate":
-            p.add_argument("version", help="MAJOR.MINOR, like 1.5")
-            p.add_argument("--notes", required=True, help="Riot's patch notes URL")
         if name in ("version-impact", "version-reuse"):
             p.add_argument("version")
         if name == "recall-compare":

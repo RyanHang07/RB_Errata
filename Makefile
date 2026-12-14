@@ -185,14 +185,14 @@ app-dev:  ## front-end development with hot reload at http://localhost:5173 (run
 determinism:  ## same 10 prompts 3x in 3 modes (GPU, GPU+warm-up, CPU+warm-up): repeatable? (~30 min)
 	$(UV) python -m rb_errata.cli determinism
 
-check-updates:  ## is a newer Core Rules version out? (mirror manifest + Riot Rules Hub; exit 1 if so)
+check-updates:  ## is a newer Core Rules version out? (Riot Rules Hub; exit 1 if so, 2 if it could not check)
 	$(UV) python -m rb_errata.cli check-updates
 
-add-version:  ## register a new version: make add-version V=1.5 NOTES=https://playriftbound.com/...
-	$(UV) python -m rb_errata.cli add-version $(V) --notes "$(NOTES)"
+add-version:  ## register a new version: make add-version V=1.6 NOTES=https://playriftbound.com/... [PDF=<Riot CDN url>] [NAME=<set>]
+	$(UV) python -m rb_errata.cli add-version $(V) --notes "$(NOTES)" $(if $(PDF),--pdf "$(PDF)") $(if $(NAME),--name "$(NAME)")
 
 integrate:  ## all of it: register, fetch, date, impact, ingest, recall, mcp-check: make integrate V=1.5 NOTES=...
-	$(UV) python -m rb_errata.cli integrate $(V) --notes "$(NOTES)"
+	$(UV) python -m rb_errata.cli integrate $(V) --notes "$(NOTES)" $(if $(PDF),--pdf "$(PDF)") $(if $(NAME),--name "$(NAME)")
 
 version-reuse:  ## how much of a version was new text: make version-reuse V=1.5
 	$(UV) python -m rb_errata.cli version-reuse $(V)

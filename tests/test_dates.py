@@ -107,6 +107,15 @@ def test_unknown_successor_refuses_the_predecessor_rather_than_bridging() -> Non
     assert set(ok) == {"1.2"}
 
 
+def test_a_version_with_no_local_pdf_still_ends_its_predecessor() -> None:
+    # A62: v1.1 is not on this machine, so it has no printed date. Its window
+    # is still computed, so v1.0 ends where v1.1 began instead of bridging.
+    eff = {"1.0": date(2025, 6, 2), "1.1": date(2025, 10, 24), "1.2": date(2025, 12, 12)}
+    printed = {k: d for k, d in PRINTED.items() if k != "1.1"}
+    ok, refused = intervals(V, eff, printed)
+    assert ok["1.0"].valid_to == date(2025, 10, 24) and not refused
+
+
 def test_effective_before_printed_is_refused_as_suspicious() -> None:
     eff = {"1.0": date(2025, 6, 2), "1.1": date(2025, 9, 1), "1.2": date(2025, 12, 12)}
     _, refused = intervals(V, eff, PRINTED)

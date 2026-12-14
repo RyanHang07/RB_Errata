@@ -61,12 +61,18 @@ make db-up                         # Postgres 17 + pgvector on localhost:5433
 ollama pull qwen3-embedding:0.6b
 ollama pull qwen3:4b-instruct-2507-q4_K_M
 make ingest                        # downloads the rules, dates them, embeds them
-make doctor                        # every line should say pass
+make doctor                        # first run: paste the printed digest into RB_GEN_DIGEST in .env, run again
 make app                           # local app on http://127.0.0.1:8765 (builds itself on first run)
 ```
 
 Models are pinned by digest: if a download doesn't match, `make doctor`
-fails and says why. Claude Desktop setup: `site/content/docs/claude-desktop.mdx`.
+fails and says why. The generation model's digest is yours to pin once, so
+the first `make doctor` fails on it and prints the value to paste.
+
+Core Rules v1.3 (Unleashed) is no longer published by Riot, so a fresh
+install skips it, and a search dated inside its window (2026-03-30 to
+2026-07-24) says so instead of answering. A copy already in `data/raw/` that
+matches its pinned SHA-1 is still used. Claude Desktop setup: `site/content/docs/claude-desktop.mdx`.
 
 ![Docs page, dark theme](docs/images/site-docs-dark.png)
 

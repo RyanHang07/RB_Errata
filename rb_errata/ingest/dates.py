@@ -182,7 +182,9 @@ def intervals(
         if start is None:
             refused[v] = "effective date unknown"
             continue
-        if start < printed[v]:
+        # No printed date when the PDF isn't on this machine (A62): the window
+        # still bounds its neighbours, so it is computed without that check.
+        if v in printed and start < printed[v]:
             refused[v] = f"effective {start} is before its printed date {printed[v]}"
             continue
         if i + 1 < len(ordered_versions):

@@ -24,6 +24,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from functools import cache
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -121,6 +122,37 @@ def freshness(day: date, effective: Path = EFFECTIVE) -> list[str]:
     return warnings
 
 
+def _label(version: str) -> str:
+    doc = next((d for d in CORE_RULES if d.version == version), None)
+    name = f" ({doc.name})" if doc is not None and doc.name else ""
+    return f"Core Rules v{version}{name}"
+
+
+def gap(day: date) -> tuple[str, date, date] | None:
+    """The version in force on `day` when it is not on this machine (A62).
+
+    A version that Riot no longer publishes is skipped at ingest unless a
+    verified copy is already here. Its window still ends the version before
+    it, so a day inside it lies between two searchable windows. That day is
+    refused by name: answering from either neighbour would be wrong rules.
+    """
+    ws = list(windows().values())
+    for before, after in pairwise(ws):
+        if before.valid_to is not None and before.valid_to <= day < after.valid_from:
+            between = [
+                d.version
+                for d in CORE_RULES
+                if _vkey(before.version) < _vkey(d.version) < _vkey(after.version)
+            ]
+            return (between[0] if between else "?"), before.valid_to, after.valid_from
+    return None
+
+
+def _unavailable(version: str) -> bool:
+    doc = next((d for d in CORE_RULES if d.version == version), None)
+    return doc is not None and not doc.downloadable
+
+
 def _version(raw: str, field_name: str) -> str:
     v = raw.strip().removeprefix("v")
     known = windows()
@@ -130,6 +162,11 @@ def _version(raw: str, field_name: str) -> str:
         raise ToolError(
             f"{field_name}: version {v} is registered but not ingested yet; run `make ingest`. "
             f"Searchable: {', '.join(known)}."
+        )
+    if _unavailable(v):
+        raise ToolError(
+            f"{field_name}: {_label(v)} is no longer published by Riot and no verified copy "
+            f"is on this machine, so it is not searchable. Searchable: {', '.join(known)}."
         )
     refused = {d.version for d in CORE_RULES} - set(known)
     if v in refused:
@@ -152,6 +189,15 @@ def _date(raw: str | None) -> date:
         raise ToolError(
             f"as_of: {day} is before {first.valid_from}, when the first datable version "
             f"(v{first.version}) took effect. Earlier rules have no known dates."
+        )
+    hole = gap(day)
+    if hole is not None:
+        v, start, end = hole
+        raise ToolError(
+            f"as_of: on {day} {_label(v)} was in force ({start} to {end}), and it is not on "
+            "this machine: Riot no longer publishes it. Rules from the versions either side "
+            "would be wrong for that date, so nothing is returned. Pick a date outside "
+            f"{start} to {end}."
         )
     return day
 
@@ -235,6 +281,14 @@ def list_versions(effective: Path = EFFECTIVE) -> dict[str, Any]:
                 # Patch notes with no stated date fall back to the announcement
                 # date; the tool says so instead of presenting it as exact.
                 "date_basis": row.get("basis"),
+            })  # fmt: skip
+        elif _unavailable(d.version):
+            out.append({
+                "version": d.version,
+                "searchable": False,
+                "effective": row.get("effective"),
+                "reason": "no longer published by Riot and no verified copy on this machine; "
+                "dates in its window are refused",
             })  # fmt: skip
         else:
             out.append({

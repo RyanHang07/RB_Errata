@@ -20,9 +20,12 @@ import yaml
 
 REGISTRY = Path("data/sources.yaml")
 CDN = "https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live"
-MIRROR_REPO = "https://github.com/ChristianIvicevic/riftboundfaq"
-MIRROR_RAW = "https://raw.githubusercontent.com/ChristianIvicevic/riftboundfaq"
-PROVENANCE = ("cdn-verified", "mirror-only-unverified")
+# "unavailable": Riot no longer serves the pinned bytes anywhere we know of
+# (v1.3 after the fan mirror went away, A62). The pin stays, so a copy already
+# verified on this machine is still used; without one the version is skipped
+# at ingestion and dates in its window are refused by name, never answered
+# from a neighbouring version.
+PROVENANCE = ("cdn-verified", "unavailable")
 _SHA1 = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -39,6 +42,10 @@ class RulesDoc:
     # How the bytes were verified, recorded in the manifest.
     provenance: str
     name: str = ""  # the set it shipped with: "Vendetta"
+
+    @property
+    def downloadable(self) -> bool:
+        return bool(self.urls)
 
     @property
     def id(self) -> str:
@@ -64,10 +71,13 @@ def parse(rows: list[dict[str, Any]]) -> tuple[RulesDoc, ...]:
             raise ValueError(f"{v}: sha1 must be 40 lowercase hex characters")
         if r["provenance"] not in PROVENANCE:
             raise ValueError(f"{v}: provenance must be one of {PROVENANCE}")
-        if not r["urls"]:
-            raise ValueError(f"{v}: no urls")
+        urls = r.get("urls") or []
+        if not urls and r["provenance"] != "unavailable":
+            raise ValueError(f"{v}: no urls (mark it provenance: unavailable if none exist)")
+        if urls and r["provenance"] == "unavailable":
+            raise ValueError(f"{v}: provenance unavailable but urls are listed")
         docs.append(
-            RulesDoc("core", v, r["sha1"], tuple(r["urls"]), r.get("patch_notes"),
+            RulesDoc("core", v, r["sha1"], tuple(urls), r.get("patch_notes"),
                      r["provenance"], str(r.get("name") or ""))
         )  # fmt: skip
     versions = [d.version for d in docs]

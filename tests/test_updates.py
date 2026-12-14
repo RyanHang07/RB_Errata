@@ -54,10 +54,40 @@ def test_versions_sort_numerically() -> None:
     assert [d.version for d in docs] == ["1.9", "1.10"]
 
 
-def test_missing_versions_from_the_mirror_manifest() -> None:
-    manifest = {"coreRules": {"versions": {"1.4": {"name": "Vendetta"}, "1.5": {"name": "Radiance"},
-                                           "1.10": {}}}}  # fmt: skip
-    assert updates.missing_versions(["1.4"], manifest) == [("1.5", "Radiance"), ("1.10", "")]
+def test_unavailable_rows_have_no_urls_and_keep_their_pin() -> None:
+    [doc] = sources.parse([{**ROW, "urls": [], "provenance": "unavailable"}])
+    assert not doc.downloadable and doc.sha1 == "a" * 40
+    with pytest.raises(ValueError, match="unavailable but urls"):
+        sources.parse([{**ROW, "provenance": "unavailable"}])
+
+
+def test_v1_3_is_unavailable_since_the_mirror_went_away() -> None:
+    v13 = next(d for d in CORE_RULES if d.version == "1.3")
+    assert v13.provenance == "unavailable" and not v13.downloadable
+
+
+@pytest.mark.parametrize(
+    ("hub_read", "new", "expected"),
+    [
+        (True, [], updates.Check.CURRENT),
+        (True, ["b" * 40], updates.Check.BEHIND),
+        # The bug behind the "rules source broken" alerts: nothing read, yet "up to date".
+        (False, [], updates.Check.UNKNOWN),
+    ],
+)
+def test_a_check_that_read_nothing_never_says_up_to_date(
+    hub_read: bool, new: list[str], expected: updates.Check
+) -> None:
+    assert updates.verdict(hub_read, new) is expected
+    assert int(updates.Check.UNKNOWN) not in (0, 1)
+
+
+def test_add_version_takes_only_riot_cdn_urls_named_by_hash() -> None:
+    good = f"{sources.CDN}/{'c' * 40}.pdf"
+    assert updates.cdn_sha1(good) == "c" * 40
+    for bad in ("https://example.com/x.pdf", f"{sources.CDN}/abc.pdf", good + "?x=1"):
+        with pytest.raises(SystemExit, match="Riot's CDN"):
+            updates.cdn_sha1(bad)
 
 
 def test_hub_links_finds_unregistered_pdfs_and_notes() -> None:

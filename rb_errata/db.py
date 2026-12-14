@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS documents (
   version       text NOT NULL,
   sha1          text NOT NULL,           -- the exact bytes ingested
   source_url    text NOT NULL,
-  provenance    text NOT NULL,           -- 'cdn-verified' | 'mirror-only-unverified'
+  provenance    text NOT NULL,           -- 'cdn-verified' | 'unavailable'
   published_at  date NOT NULL,           -- printed "Last Updated"
   valid_from    date NOT NULL,           -- effective date, from patch notes (A16)
   valid_to      date                     -- NULL means "still current", never a sentinel

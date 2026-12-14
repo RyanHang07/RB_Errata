@@ -2161,3 +2161,27 @@ live site still shipped the runtime (seen in the user's page source).
 `site/vercel.json` now sets `"framework": null` and `"outputDirectory":
 "out"`: Vercel runs `npm run build` (which strips) and serves `out/` as
 plain files. The JSON format allows no comments, so the reason is here.
+
+### A62. The fan mirror is gone: Riot's CDN only, v1.3 unavailable, a blind check says so (2026-12-14)
+
+- **What broke.** The rulings repo the registry used as a second source for
+  every PDF, and as the only source for v1.3, stopped resolving in December
+  2026 (raw URLs 404; `git ls-remote` asks for credentials). A fresh
+  `make fetch` failed on v1.3 and so `make ingest` never ran.
+- **The weekly check went blind and said "up to date".** `check-updates`
+  read the mirror's manifest and Riot's Rules Hub, and reported "up to date"
+  when neither could be read. The scheduled cloud run noticed the 404 and
+  alerted every week. Now it reads the Rules Hub only, with three outcomes:
+  0 up to date, 1 behind, 2 could not check. A run that compared nothing
+  never says up to date.
+- **v1.3 is `unavailable`.** No URLs, pin kept. `make fetch` reports it as
+  missing, not failed. `make ingest` uses a verified copy already in
+  `data/raw/`, else skips it, but keeps its effective date, so v1.2 still
+  ends on 2026-03-30 instead of bridging to v1.4. A tool call dated inside
+  its window is refused by name (1a): neither neighbour's rules are right
+  for that day. A fresh install's corpus therefore lacks v1.3, and recall
+  numbers on it are not comparable with RECALL.md's.
+- **`make add-version` takes Riot's CDN only:** `PDF=` a CDN URL, or the one
+  unregistered PDF on the Rules Hub. The file name is the SHA-1, and the
+  download must match it. Provenance is always `cdn-verified`.
+

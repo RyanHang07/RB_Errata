@@ -19,7 +19,7 @@ from rb_errata import db
 from rb_errata.config import Settings
 from rb_errata.ingest.chunk import Chunk, chunk_rules
 from rb_errata.ingest.dates import Interval, find_effective_date, intervals
-from rb_errata.ingest.fetch import FETCH_LOG, RAW, patch_notes_path, sha1_of
+from rb_errata.ingest.fetch import FETCH_LOG, RAW, patch_notes_path, present, sha1_of
 from rb_errata.ingest.pdf import extract_text, printed_date
 from rb_errata.ingest.rules import parse_rules
 from rb_errata.ingest.sources import CORE_RULES, RulesDoc
@@ -139,16 +139,35 @@ def chunks_sha256(entries: list[dict[str, Any]]) -> str:
     return hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest()
 
 
+def _source(doc: RulesDoc, sources: dict[str, str]) -> str:
+    """Where this copy came from: the fetch log, else its first URL, else a local copy."""
+    if doc.id in sources:
+        return sources[doc.id]
+    return doc.urls[0] if doc.urls else "local verified copy (no public source, A62)"
+
+
 def run_ingest(settings: Settings, raw: Path = RAW) -> list[str]:
     count = token_counter()
     effective = _load_effective()
     sources = json.loads(FETCH_LOG.read_text()) if FETCH_LOG.exists() else {}
     printed, chunked = {}, {}
+    skipped = []
     for doc in CORE_RULES:
+        if not doc.downloadable and not present(doc, raw):
+            # Unavailable and not on this machine (A62): its dates still end
+            # the version before it, so a search there is refused, not
+            # answered from replaced rules.
+            skipped.append(doc.version)
+            continue
         printed[doc.version], chunked[doc.version] = doc_chunks(doc, count, raw)
     ok, refused = intervals([d.version for d in CORE_RULES], effective, printed)
 
     lines = [f"refused  {v}: {why}" for v, why in refused.items()]
+    lines += [
+        f"skipped  {v}: Riot no longer publishes it and no verified copy is here; "
+        "dates in its window will be refused"
+        for v in skipped
+    ]
     manifest: list[dict[str, Any]] = []
     client = Ollama(settings)
     try:
@@ -156,12 +175,12 @@ def run_ingest(settings: Settings, raw: Path = RAW) -> list[str]:
         db.reset(settings)
         with db.connect(settings) as conn:
             for doc in CORE_RULES:
-                if doc.version not in ok:
+                if doc.version not in ok or doc.version in skipped:
                     continue
                 iv, chunks = ok[doc.version], chunked[doc.version]
                 conn.execute(
                     "INSERT INTO documents VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                    (doc.id, doc.doc, doc.version, doc.sha1, sources.get(doc.id, doc.urls[0]),
+                    (doc.id, doc.doc, doc.version, doc.sha1, _source(doc, sources),
                      doc.provenance, printed[doc.version], iv.valid_from, iv.valid_to),
                 )  # fmt: skip
                 vectors, fresh = _embed_all(

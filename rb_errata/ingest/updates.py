@@ -3,12 +3,15 @@
 Radiance was in force for 18 days before anything here noticed it. A new
 version now takes this path, each step a make target:
 
-1. `make check-updates`: the registry (data/sources.yaml) against the mirror's
-   rules-manifest.json and, where reachable, Riot's Rules Hub. Exits 1 when
-   the registry is behind, so a scheduled job can alert on it.
-2. `make add-version V=1.5 NOTES=<patch notes url>`: downloads the PDF from
-   the mirror at its current commit, pins its SHA-1, checks whether Riot's CDN
-   serves the same bytes, and appends a validated registry entry.
+1. `make check-updates`: the registry (data/sources.yaml) against Riot's
+   Rules Hub. Exits 0 when up to date, 1 when the registry is behind, and 2
+   when the hub could not be read: a check that saw nothing never says "up to
+   date" (A62; the fan mirror it also read vanished and it went on reporting
+   up to date).
+2. `make add-version V=1.6 NOTES=<patch notes url> [PDF=<Riot CDN url>]`:
+   downloads the PDF from Riot's CDN, checks that its SHA-1 is the one in the
+   file name, and appends a validated registry entry. Without PDF it takes
+   the one PDF on the Rules Hub that the registry lacks.
 3. `make fetch dates`, then `make version-impact V=1.5`: what the new version
    changes, which labelled questions cite rules it touches, and the
    meaning-flipping changes to draft version-change questions from.
@@ -26,33 +29,47 @@ import hashlib
 import json
 import re
 import subprocess
+from enum import IntEnum
 from pathlib import Path
-from typing import Any
 
 import httpx
 import yaml
 
 from rb_errata.ingest import sources
-from rb_errata.ingest.sources import CDN, MIRROR_RAW, MIRROR_REPO, RulesDoc, vkey
+from rb_errata.ingest.sources import CDN, RulesDoc, vkey
 
-MANIFEST = f"{MIRROR_RAW}/main/sources/rules-manifest.json"
 RULES_HUB = "https://playriftbound.com/en-us/rules-hub/"
 IMPACT = Path("evals/impact")
 _UA = {"User-Agent": "rb_errata (Riftbound rules research; non-commercial)"}
 _CDN_PDF = re.compile(r"news_live/([0-9a-f]{40})\.pdf")
+_CDN_URL = re.compile(re.escape(CDN) + r"/([0-9a-f]{40})\.pdf")
 _NOTES = re.compile(r'href="([^"]*core-rules[^"]*patch-notes[^"]*)"')
 
 
 # --- pure parts (unit-tested) --------------------------------------------------
 
 
-def missing_versions(registered: list[str], manifest: dict[str, Any]) -> list[tuple[str, str]]:
-    """Core Rules versions the mirror lists and the registry lacks: (version, set name)."""
-    listed = manifest["coreRules"]["versions"]
-    return sorted(
-        ((v, str(meta.get("name", ""))) for v, meta in listed.items() if v not in registered),
-        key=lambda x: vkey(x[0]),
-    )
+class Check(IntEnum):
+    """`make check-updates` exit codes: a scheduled job alerts on anything but 0."""
+
+    CURRENT = 0
+    BEHIND = 1
+    UNKNOWN = 2  # nothing could be checked: never reported as up to date
+
+
+def verdict(hub_read: bool, new_pdfs: list[str]) -> Check:
+    """Pure: what a check that did or did not read the hub may conclude."""
+    if new_pdfs:
+        return Check.BEHIND
+    return Check.CURRENT if hub_read else Check.UNKNOWN
+
+
+def cdn_sha1(url: str) -> str:
+    """The SHA-1 a Riot CDN PDF URL names, or SystemExit. Riot names these files by hash."""
+    m = _CDN_URL.fullmatch(url.strip())
+    if m is None:
+        raise SystemExit(f"PDF={url!r}: expected Riot's CDN, like {CDN}/<40 hex>.pdf")
+    return m[1]
 
 
 def hub_links(html: str, registered_sha1: set[str]) -> tuple[list[str], list[str]]:
@@ -101,86 +118,78 @@ def _client() -> httpx.Client:
     return httpx.Client(headers=_UA, follow_redirects=True, timeout=120)
 
 
-def check_updates() -> tuple[list[str], bool]:
-    """Report lines, and whether the registry is up to date."""
+def check_updates() -> tuple[list[str], Check]:
+    """Report lines, and what the check could conclude."""
     registry = sources.load(sources.REGISTRY)
     registered = [d.version for d in registry]
     lines = [f"registry: v{registered[0]} to v{registered[-1]} ({len(registered)} versions)"]
-    behind = False
+    pdfs: list[str] = []
+    hub_read = False
     with _client() as client:
-        try:
-            manifest = client.get(MANIFEST).raise_for_status().json()
-        except httpx.HTTPError as exc:
-            lines.append(f"mirror manifest unreachable: {exc}")
-        else:
-            for v, name in missing_versions(registered, manifest):
-                behind = True
-                lines.append(f"NEW  v{v} ({name or 'unnamed'}) is in the mirror, not the registry")
         try:
             html = client.get(RULES_HUB).raise_for_status().text
         except httpx.HTTPError as exc:
-            lines.append(f"Riot Rules Hub unreachable from here ({type(exc).__name__}); skipped")
+            lines.append(f"Riot's Rules Hub unreachable from here ({type(exc).__name__}: {exc})")
         else:
+            hub_read = True
             pdfs, notes = hub_links(html, {d.sha1 for d in registry})
             for h in pdfs:
-                behind = True
-                lines.append(
-                    f"NEW  Riot's Rules Hub links a PDF not in the registry: {CDN}/{h}.pdf"
-                )
+                lines.append(f"NEW  the Rules Hub links a PDF not in the registry: {CDN}/{h}.pdf")
             known = {d.patch_notes for d in registry}
             for u in notes:
                 if u not in known:
                     lines.append(f"     patch notes not in the registry: {u}")
-    if behind:
+    result = verdict(hub_read, pdfs)
+    if result is Check.BEHIND:
         lines.append("Next: make add-version V=<version> NOTES=<Riot patch notes url>")
+    elif result is Check.UNKNOWN:
+        lines.append("COULD NOT CHECK: nothing was compared, so this is not 'up to date'. "
+                     "Run it from a machine that can reach playriftbound.com.")  # fmt: skip
     else:
-        lines.append("up to date")
-    return lines, not behind
+        lines.append("up to date (Riot's Rules Hub lists no PDF the registry lacks)")
+    return lines, result
 
 
-def _mirror_head() -> str:
-    out = subprocess.run(
-        ["git", "ls-remote", MIRROR_REPO, "HEAD"], capture_output=True, text=True, timeout=60
-    )
-    if out.returncode != 0 or not out.stdout:
-        raise SystemExit(f"cannot read the mirror's commit: {out.stderr.strip()}")
-    return out.stdout.split()[0]
+def _hub_pdf(client: httpx.Client, registry: tuple[RulesDoc, ...]) -> str:
+    """The one Rules Hub PDF the registry lacks, as a CDN URL."""
+    try:
+        html = client.get(RULES_HUB).raise_for_status().text
+    except httpx.HTTPError as exc:
+        why = type(exc).__name__
+        raise SystemExit(f"Riot's Rules Hub unreachable ({why}); pass PDF=") from None
+    pdfs, _ = hub_links(html, {d.sha1 for d in registry})
+    if len(pdfs) != 1:
+        found = ", ".join(pdfs) or "none"
+        raise SystemExit(f"the Rules Hub lists {len(pdfs)} unregistered PDFs ({found}); pass PDF=")
+    return f"{CDN}/{pdfs[0]}.pdf"
 
 
-def add_version(version: str, notes: str, registry_path: Path = sources.REGISTRY) -> list[str]:
+def add_version(
+    version: str,
+    notes: str,
+    pdf: str | None = None,
+    name: str = "",
+    registry_path: Path = sources.REGISTRY,
+) -> list[str]:
     registry = sources.load(registry_path)
     check_new(version, notes, registry)
-    commit = _mirror_head()
-    mirror_url = f"{MIRROR_RAW}/{commit}/sources/CR-v{version}.pdf"
     with _client() as client:
-        r = client.get(mirror_url)
+        url = pdf or _hub_pdf(client, registry)
+        sha1 = cdn_sha1(url)
+        r = client.get(url)
         if r.status_code != 200:
-            raise SystemExit(f"the mirror has no CR-v{version}.pdf at {commit[:12]}")
-        sha1 = hashlib.sha1(r.content).hexdigest()
-        cdn_url = f"{CDN}/{sha1}.pdf"
-        try:
-            cdn = client.get(cdn_url)
-            cdn_ok = cdn.status_code == 200 and hashlib.sha1(cdn.content).hexdigest() == sha1
-        except httpx.HTTPError:
-            cdn_ok = False
-        try:
-            manifest = client.get(MANIFEST).raise_for_status().json()
-            name = str(manifest["coreRules"]["versions"].get(version, {}).get("name", ""))
-        except (httpx.HTTPError, KeyError):
-            name = ""
-    urls = [cdn_url, mirror_url] if cdn_ok else [mirror_url]
-    provenance = "cdn-verified" if cdn_ok else "mirror-only-unverified"
-    text = registry_path.read_text() + entry_block(version, name, sha1, urls, notes, provenance)
+            raise SystemExit(f"Riot's CDN returned {r.status_code} for {url}")
+    got = hashlib.sha1(r.content).hexdigest()
+    if got != sha1:
+        # Riot names CDN files by SHA-1, so other bytes under that name are not its file.
+        raise SystemExit(f"{url}: downloaded SHA-1 {got} does not match the file name")
+    text = registry_path.read_text() + entry_block(
+        version, name, sha1, [url], notes, "cdn-verified"
+    )
     sources.parse(yaml.safe_load(text))  # the whole registry must still load
     registry_path.write_text(text)
     return [
-        f"registered v{version} ({name or 'unnamed'}): sha1 {sha1}, {provenance}",
-        f"  mirror commit {commit[:12]}"
-        + (
-            "; Riot's CDN serves the same bytes"
-            if cdn_ok
-            else "; Riot's CDN not confirmed from here"
-        ),
+        f"registered v{version} ({name or 'unnamed'}): sha1 {sha1}, from Riot's CDN",
         "Next, in order:",
         "  make fetch dates            # download it, parse its effective date",
         f"  make version-impact V={version}  # what it changes, which labels it touches",
@@ -312,7 +321,12 @@ def write_impact(version: str) -> Path:
 
 
 def integrate(
-    version: str, notes: str, effective_file: Path = Path("data/effective_dates.json")
+    version: str,
+    notes: str,
+    effective_file: Path = Path("data/effective_dates.json"),
+    *,
+    pdf: str | None = None,
+    name: str = "",
 ) -> int:
     """Every step of the new-version path, each as its own process.
 
@@ -329,7 +343,8 @@ def integrate(
         return subprocess.run([sys.executable, "-m", "rb_errata.cli", *args]).returncode
 
     registered = [d.version for d in sources.load(sources.REGISTRY)]
-    if version not in registered and step("add-version", version, "--notes", notes):
+    extra = [*(["--pdf", pdf] if pdf else []), *(["--name", name] if name else [])]
+    if version not in registered and step("add-version", version, "--notes", notes, *extra):
         return 1
     for name in ("fetch", "dates"):
         if step(name):

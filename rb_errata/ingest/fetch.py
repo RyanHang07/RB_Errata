@@ -30,6 +30,14 @@ def fetch_pdf(doc: RulesDoc, client: httpx.Client, raw: Path = RAW) -> tuple[str
     dest = raw / doc.filename
     if dest.exists() and sha1_of(dest) == doc.sha1:
         return f"cached    {doc.id}", ""
+    if not doc.downloadable:
+        # Not a failure: nothing serves these bytes any more (A62). Ingestion
+        # skips the version and the tools refuse dates in its window by name.
+        return (
+            f"missing   {doc.id}: Riot no longer publishes this version, so it can't be "
+            "downloaded. Dates in its window will be refused.",
+            "",
+        )
     errors = []
     for url in doc.urls:
         tmp = dest.with_suffix(".part")
@@ -61,6 +69,12 @@ def fetch_page(url: str, dest: Path, client: httpx.Client) -> str:
         return f"FAILED    {dest.name}: {exc}"
     dest.write_text(r.text)
     return f"obtained  {dest.name}"
+
+
+def present(doc: RulesDoc, raw: Path = RAW) -> bool:
+    """A verified copy of `doc` is on this machine."""
+    path = raw / doc.filename
+    return path.exists() and sha1_of(path) == doc.sha1
 
 
 def patch_notes_path(doc: RulesDoc, raw: Path = RAW) -> Path:
